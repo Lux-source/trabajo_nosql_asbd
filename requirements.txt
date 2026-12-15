@@ -1,0 +1,3 @@
+pymongo>=4.6,<5
+Faker>=24.0
+notebook>=7.0
