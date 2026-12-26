@@ -1,12 +1,18 @@
-"""Genera y carga los datos del caso de uso "Senderos": rutas de senderismo y reseñas.
+"""Genera los datos inventados del caso de uso "Senderos": rutas de senderismo y reseñas.
 
-Uso como script (borra y recarga la base de datos):
-    python generar_datos.py
+Qué contiene:
+    - Listas propias: provincias, localidades, nombres, tipos de punto de interés, comentarios...
+    - generar_rutas(): crea 150 rutas, cada una con sus tramos y puntos de interés.
+    - generar_resenas(): crea 933 reseñas, cada una con el ruta_id de la ruta a la que pertenece.
 
-Uso desde el notebook:
-    from generar_datos import generar_rutas, generar_resenas
+Cómo se generan los datos:
+    - Los valores se eligen al azar con la librería random, a partir de las listas propias, asegurando así que cada localidad corresponde a su provincia.
+    - Faker se usa solo para inventar los alias de los usuarios que escriben las reseñas.
+    - La semilla es fija, así que siempre se obtienen los mismos datos.
 
-Los datos son sintéticos y reproducibles: misma semilla, mismos datos.
+Cómo se usa:
+    - Desde el notebook: from generar_datos import generar_rutas, generar_resenas
+    - Opcional, para cargar los datos sin abrir el notebook: python generar_datos.py (borra las rutas y reseñas que hubiera y las vuelve a cargar)
 """
 import random
 from datetime import datetime, timedelta
@@ -16,7 +22,7 @@ from faker import Faker
 SEMILLA = 42
 FECHA_REFERENCIA = datetime(2026, 12, 1)  # fija, para que las fechas no cambien entre ejecuciones
 
-# provincia: (comunidad autónoma, longitud, latitud) del centro aproximado
+# provincia: (comunidad autónoma, longitud, latitud)
 PROVINCIAS = {
     "Albacete": ("Castilla-La Mancha", -2.10, 38.70),
     "Cuenca": ("Castilla-La Mancha", -2.00, 40.20),
@@ -32,8 +38,7 @@ PROVINCIAS = {
     "Granada": ("Andalucía", -3.30, 37.10),
 }
 
-# Localidades reales de cada provincia, para que el nombre de la ruta sea coherente con su provincia.
-# (Faker en español devuelve provincias en city(), y saldrían rutas "de Sevilla" en Albacete.)
+# Localidades reales de cada provincia, para que el nombre de la ruta sea coherente con su provincia. (Si hubieramos usado Faker podrían haber salido rutas "de Sevilla" en Albacete.)
 LOCALIDADES = {
     "Albacete": ["Riópar", "Ayna", "Letur", "Nerpio", "Yeste", "Bogarra"],
     "Cuenca": ["Uña", "Beteta", "Tragacete", "Vega del Codorno", "Priego"],
@@ -84,13 +89,19 @@ COMENTARIOS = {
 
 
 def generar_rutas(n=150, semilla=SEMILLA):
-    """Devuelve n documentos de la colección `rutas`.
+    """Crea n rutas inventadas (150 si no se indica otra cantidad) 
 
-    Cada ruta lleva EMBEBIDOS sus tramos y sus puntos de interés: son pocos, pertenecen
-    solo a esa ruta y se leen siempre con ella.
+    Cada ruta es un documento, es decir, una ficha con todos los datos de la ruta.
+    Sus tramos y sus puntos de interés van embebidos (guardados dentro de la propia ruta,
+    no en otra colección), porque son pocos, solo pertenecen a esa ruta y siempre se
+    consultan junto con ella.
     """
     rnd = random.Random(semilla)
-    rnd_localidad = random.Random(semilla + 2)  # generador aparte: cambiar la lista no altera el resto de datos
+
+    # Segundo generador de azar, solo para elegir la localidad.
+    # Así, si se cambia la lista de localidades, el resto de los datos sigue igual.
+    rnd_localidad = random.Random(semilla + 2)
+
     provincias = list(PROVINCIAS)
     rutas = []
     for i in range(1, n + 1):
@@ -145,10 +156,12 @@ def generar_rutas(n=150, semilla=SEMILLA):
 
 
 def generar_resenas(rutas, semilla=SEMILLA):
-    """Devuelve los documentos de la colección `resenas`.
+    """Crea las reseñas inventadas de las rutas recibidas.
 
-    Cada reseña REFERENCIA a su ruta con `ruta_id`: las reseñas crecen sin límite, las escriben
-    los usuarios de forma independiente y se consultan también por separado.
+    Cada reseña es un documento aparte, en su propia colección, y guarda una referencia
+    a su ruta (el campo ruta_id, con el código de la ruta a la que pertenece).
+    No van dentro de la ruta porque pueden crecer sin límite, las escriben usuarios
+    distintos y también se consultan por separado.
     """
     rnd = random.Random(semilla + 1)
     fake = Faker("es_ES")
@@ -156,7 +169,9 @@ def generar_resenas(rutas, semilla=SEMILLA):
     usuarios = [{"alias": fake.user_name(), "nivel": rnd.choice(NIVELES_USUARIO)} for _ in range(120)]
     resenas = []
     for ruta in rutas:
-        calidad = rnd.uniform(2.2, 4.8)           # nota "real" de la ruta, para que las medias difieran
+        # Calidad de la ruta, entre 2,2 y 4,8. Las puntuaciones de sus reseñas saldrán cerca
+        # de este valor, para que haya rutas mejor y peor valoradas. No se guarda en la base de datos.
+        calidad = rnd.uniform(2.2, 4.8)
         for _ in range(rnd.choice([0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 14])):
             puntuacion = min(5, max(1, round(rnd.gauss(calidad, 0.8))))
             resenas.append({
@@ -170,6 +185,14 @@ def generar_resenas(rutas, semilla=SEMILLA):
             })
     return resenas
 
+
+# ---------------------------------------------------------------------------
+# USO COMO SCRIPT (opcional)
+# Esta parte solo se ejecuta al lanzar el archivo directamente:
+#     python generar_datos.py
+# Si el archivo se importa desde el notebook, no se ejecuta.
+# Borra las rutas y reseñas que hubiera en MongoDB y las vuelve a cargar.
+# ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
     from pymongo import MongoClient
