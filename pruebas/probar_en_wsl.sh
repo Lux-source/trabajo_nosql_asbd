@@ -56,7 +56,7 @@ if ! responde docker; then
   fi
 fi
 di "Motor: $(timeout 20 $DOCKER info --format '{{.OperatingSystem}} · {{.ServerVersion}}' 2>/dev/null)"
-$DOCKER compose version >/dev/null 2>&1 || para "falta Docker Compose v2" "sudo apt install -y docker-compose-v2"
+$DOCKER compose version >/dev/null 2>&1 || para "falta Docker Compose v2" "sudo apt update && sudo apt install -y docker-compose-v2"
 di "$($DOCKER compose version)"
 
 di "== 3. MongoDB"
@@ -70,8 +70,9 @@ $DOCKER compose up -d --wait --wait-timeout 120 2>&1 | tee -a "$LOG"
   "Si dice que el puerto 27017 está ocupado, hay otro MongoDB arrancado en Windows o en WSL."
 
 di "== 4. Dependencias de Python en $VENV"
-if [ ! -x "$VENV/bin/python" ]; then
-  python3 -m venv "$VENV" >>"$LOG" 2>&1 || para "no se puede crear el entorno virtual" "sudo apt install -y python3-venv" "rm -rf $VENV"
+if ! "$VENV/bin/python" -m pip --version >/dev/null 2>&1; then   # no existe o se quedó a medias
+  python3 -m venv --clear "$VENV" >>"$LOG" 2>&1 || para "no se puede crear el entorno virtual" \
+    "sudo apt update && sudo apt install -y python3-venv" "Y repite este script."
 fi
 di "Instalo pymongo, Faker y Jupyter. La primera vez tarda uno o dos minutos sin mostrar nada."
 "$VENV/bin/python" -m pip install -q -r requirements.txt 2>&1 | tee -a "$LOG"
