@@ -32,6 +32,23 @@ PROVINCIAS = {
     "Granada": ("Andalucía", -3.30, 37.10),
 }
 
+# Localidades reales de cada provincia, para que el nombre de la ruta sea coherente con su provincia.
+# (Faker en español devuelve provincias en city(), y saldrían rutas "de Sevilla" en Albacete.)
+LOCALIDADES = {
+    "Albacete": ["Riópar", "Ayna", "Letur", "Nerpio", "Yeste", "Bogarra"],
+    "Cuenca": ["Uña", "Beteta", "Tragacete", "Vega del Codorno", "Priego"],
+    "Guadalajara": ["Tamajón", "Zaorejas", "Majaelrayo", "Checa", "Valverde de los Arroyos"],
+    "Madrid": ["Cercedilla", "Rascafría", "Patones", "Navacerrada", "Montejo de la Sierra"],
+    "Ávila": ["Hoyos del Espino", "El Arenal", "Candeleda", "Guisando", "Navarredonda de Gredos"],
+    "León": ["Posada de Valdeón", "Riaño", "Boñar", "Villamanín", "Burón"],
+    "Asturias": ["Cangas de Onís", "Somiedo", "Caso", "Ponga", "Taramundi"],
+    "Cantabria": ["Potes", "Camaleño", "Cabuérniga", "Soba", "Reinosa"],
+    "Huesca": ["Benasque", "Torla", "Bielsa", "Canfranc", "Alquézar"],
+    "Lleida": ["Espot", "Vielha", "Taüll", "La Pobla de Segur", "Sort"],
+    "Navarra": ["Ochagavía", "Isaba", "Burguete", "Zugarramurdi", "Baztan"],
+    "Granada": ["Capileira", "Monachil", "Güéjar Sierra", "Trevélez", "Lanjarón"],
+}
+
 PREFIJOS = ["Senda", "Ruta", "Camino", "Vuelta", "Subida", "Travesía"]
 PARAJES = ["del Hayedo", "de la Garganta", "del Nacimiento", "de los Miradores", "del Barranco",
            "de la Laguna", "del Pinar", "de las Cascadas", "del Collado", "de la Hoz",
@@ -73,14 +90,13 @@ def generar_rutas(n=150, semilla=SEMILLA):
     solo a esa ruta y se leen siempre con ella.
     """
     rnd = random.Random(semilla)
-    fake = Faker("es_ES")
-    fake.seed_instance(semilla)
+    rnd_localidad = random.Random(semilla + 2)  # generador aparte: cambiar la lista no altera el resto de datos
     provincias = list(PROVINCIAS)
     rutas = []
     for i in range(1, n + 1):
         provincia = rnd.choice(provincias)
         comunidad, lon, lat = PROVINCIAS[provincia]
-        localidad = fake.city()
+        localidad = rnd_localidad.choice(LOCALIDADES[provincia])
         dificultad = rnd.choices(["baja", "media", "alta"], weights=[35, 45, 20])[0]
         rango_km = {"baja": (3, 10), "media": (7, 20), "alta": (14, 32)}[dificultad]
         distancia = round(rnd.uniform(*rango_km), 1)

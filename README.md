@@ -26,7 +26,7 @@ Preguntas que responde la base de datos:
 
 - `docker-compose.yml`: MongoDB 7.0 en un contenedor, puerto 27017 solo en localhost.
 - `requirements.txt`: dependencias de Python (pymongo, Faker, notebook).
-- `generar_datos.py`: genera los datos sintéticos (150 rutas y unas 900 reseñas) con Faker y semilla fija. También se puede ejecutar como script para cargar la base de datos.
+- `generar_datos.py`: genera los datos sintéticos (150 rutas y 933 reseñas) con semilla fija. Los alias de los usuarios salen de Faker. También se puede ejecutar como script para cargar la base de datos.
 - `senderos_mongodb.ipynb`: notebook de la demostración. Conexión, creación de colecciones, validador e índices, carga, inserción, consulta, actualización y borrado, las 4 preguntas y la funcionalidad propia de MongoDB.
 
 ## Cómo reproducir la demostración
